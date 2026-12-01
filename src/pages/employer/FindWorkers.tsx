@@ -70,7 +70,7 @@ export default function FindWorkers() {
       ) : (
         <>
           <p className="mb-2 text-small text-ink-secondary">{list.data!.length} worker{list.data!.length === 1 ? "" : "s"}{list.data!.length === 100 && ". Showing the first 100, add filters to narrow the search."}</p>
-          <ul className="stagger grid gap-3 lg:grid-cols-2">
+          <ul className="stagger grid grid-cols-1 gap-3 lg:grid-cols-2">
             {list.data!.map((w) => <WorkerCard key={w.userId} w={w} onInvite={() => setInviting(w)} />)}
           </ul>
         </>
@@ -82,7 +82,7 @@ export default function FindWorkers() {
 
 function WorkerCard({ w, onInvite }: { w: TalentProfile; onInvite: () => void }) {
   return (
-    <li className="flex flex-col rounded-lg border border-border bg-surface p-4 shadow-xs">
+    <li className="flex min-w-0 flex-col rounded-lg border border-border bg-surface p-4 shadow-xs">
       <div className="flex gap-3">
         <Avatar name={w.name} src={w.photoUrl} />
         <div className="min-w-0 flex-1">
@@ -99,7 +99,7 @@ function WorkerCard({ w, onInvite }: { w: TalentProfile; onInvite: () => void })
       {w.skills.length > 0 && <p className="mt-2 line-clamp-2 text-small text-ink-secondary">{w.skills.join(" · ")}</p>}
       <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-3">
         <span className="text-caption text-ink-muted">{AVAILABILITY_LABEL[w.availability]}{w.languages?.length ? ` · speaks ${w.languages.join(", ")}` : ""}</span>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {w.appliedTo.length > 0 && <Badge tone="success" icon={<CheckCircle2 className="h-3 w-3" />}>Already applied</Badge>}
           {w.invitedTo.length > 0 && <Badge tone="neutral">Invited to {w.invitedTo.length}</Badge>}
           <Button size="sm" variant={w.appliedTo.length ? "secondary" : "primary"} icon={<Send className="h-4 w-4" />} onClick={onInvite}>{w.appliedTo.length ? "Invite to another job" : "Invite to apply"}</Button>

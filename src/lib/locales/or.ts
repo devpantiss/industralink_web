@@ -268,7 +268,7 @@ const dict: Record<string, string> = {
   "Jobs you want to look at again.": "ଯେଉଁ ଚାକିରି ଆପଣ ପରେ ଦେଖିବାକୁ ଚାହାଁନ୍ତି।",
   "Joining date": "ଯୋଗଦାନ ତାରିଖ",
   "Language": "ଭାଷା",
-  "Language, alerts and your account.": "ଭାଷା, ସୂଚନା ଓ ଆପଣଙ୍କ ଖାତା।",
+  "Language, privacy and your account.": "ଭାଷା, ଗୋପନୀୟତା ଓ ଆପଣଙ୍କ ଖାତା।",
   "Languages I speak": "ମୁଁ କେଉଁ ଭାଷା କହେ",
   "Last date to apply": "ଆବେଦନର ଶେଷ ତାରିଖ",
   "Let companies find my profile": "କମ୍ପାନୀ ମୋ ପ୍ରୋଫାଇଲ ଖୋଜିପାରିବେ",

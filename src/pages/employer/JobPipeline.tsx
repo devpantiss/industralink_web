@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
-  BadgeCheck, Briefcase, CalendarClock, Check, ChevronDown, ChevronRight, Clock, Columns3, Download, FileImage, FileText, Info, Languages, List, Mail,
+  Briefcase, CalendarClock, Check, ChevronDown, ChevronRight, Clock, Columns3, Download, FileImage, FileText, Info, Languages, List, Mail,
   MapPin, MessageCircle, MessageSquare, Pencil, Phone, Search, Share2, ShieldCheck, Wallet, X,
 } from "lucide-react";
 import type { ApplicationStage, Candidate, Job, WorkerDocument } from "@/types";
@@ -391,7 +391,7 @@ function CandidatePane({ c, job, onMove, moving }: { c: Candidate; job: Job; onM
           </div>
 
           <div className="space-y-2 rounded-xl bg-success-bg p-4">
-            <p className="flex items-center gap-2 text-small font-bold text-success-fg"><BadgeCheck className="h-4 w-4" aria-hidden /> Mobile verified · +91 {w.phone}</p>
+            <p className="flex items-center gap-2 text-small font-bold text-success-fg"><Phone className="h-4 w-4" aria-hidden /> +91 {w.phone}</p>
             <div className="flex gap-2">
               <a href={`tel:+91${w.phone}`} className={cn(buttonClass("primary", "sm"), "flex-1")}><Phone className="h-4 w-4" aria-hidden /> Call</a>
               <a href={`https://wa.me/91${w.phone}`} target="_blank" rel="noreferrer" className={cn(buttonClass("secondary", "sm"), "flex-1")}><MessageCircle className="h-4 w-4 text-[#1FA855]" aria-hidden /> WhatsApp</a>

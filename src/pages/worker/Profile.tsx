@@ -5,7 +5,7 @@ import { resizeImage } from "@/lib/image";
 import { t } from "@/lib/i18n";
 import { Link, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BadgeCheck, Camera, Eye, FileImage, FileText, FileUp, Pencil, Star, Trash2 } from "lucide-react";
+import { Camera, Eye, FileImage, FileText, FileUp, Pencil, Star, Trash2 } from "lucide-react";
 import type { Availability, DocType, ExperienceBand, Shift, Trade, WorkHistoryItem, WorkerDocument, WorkerProfile } from "@/types";
 import { AVAILABILITY_LABEL, DOC_TYPE_LABEL, EMPLOYMENT_TYPE_LABEL, EXPERIENCE_LABEL, LANGUAGES, LICENCES, QUALIFICATIONS, SHIFT_LABEL, TRADE_LABEL } from "@/lib/labels";
 import { formatBytes, formatDate, formatNumber } from "@/lib/format";
@@ -42,7 +42,6 @@ export default function Profile() {
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <h2 className="text-h2">{profile.data.name}</h2>
-                  <Badge tone="success" icon={<BadgeCheck className="h-3 w-3" aria-hidden />}>{t("Mobile verified")}</Badge>
                 </div>
                 <p className="text-body text-ink-secondary">
                   {tWorkerTrade(profile.data) ?? t("Trade not added")} · +91 {profile.data.phone}

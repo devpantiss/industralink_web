@@ -96,7 +96,7 @@ const STAT_TONE: Record<StatTone, string> = {
   teal: "bg-primary-soft text-primary",
 };
 
-export function StatCard({ label, value, icon, hint, to, highlight, tone = "blue" }: { label: string; value: number; icon?: ReactNode; hint?: ReactNode; to?: string; highlight?: boolean; tone?: StatTone }) {
+export function StatCard({ label, value, icon, hint, to, highlight, tone = "blue" }: { label: string; /** null = nothing to count yet, shown as a dash */ value: number | null; icon?: ReactNode; hint?: ReactNode; to?: string; highlight?: boolean; tone?: StatTone }) {
   const shown = value;
   const inner = (
     <>
@@ -105,7 +105,7 @@ export function StatCard({ label, value, icon, hint, to, highlight, tone = "blue
         {icon && <span className={cn("hidden h-10 w-10 shrink-0 items-center justify-center rounded-xl sm:flex", STAT_TONE[tone])} aria-hidden>{icon}</span>}
       </div>
       <div className="mt-1 flex items-center gap-2">
-        <span className="text-display text-ink tabular">{shown.toLocaleString("en-IN")}</span>
+        <span className="text-display text-ink tabular">{shown === null ? "–" : shown.toLocaleString("en-IN")}</span>
         {highlight && <span className="h-2.5 w-2.5 rounded-full bg-danger-fg" aria-label="Needs attention" />}
       </div>
       {hint && <div className="mt-1 text-caption text-ink-muted">{hint}</div>}

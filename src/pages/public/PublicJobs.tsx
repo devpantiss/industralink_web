@@ -24,9 +24,9 @@ export default function PublicJobs() {
   if (user?.role === "worker") return <Navigate to={`/worker/jobs${search}`} replace />;
 
   const logo = (
-    <span className="flex items-center gap-2.5">
+    <span className="flex min-w-0 items-center gap-2.5">
       <LogoMark />
-      <span className="text-h3 font-semibold text-ink">IndustriaLink</span>
+      <span className="hidden text-h3 font-semibold text-ink sm:inline">IndustriaLink</span>
     </span>
   );
 
@@ -34,15 +34,15 @@ export default function PublicJobs() {
     <div className="min-h-screen bg-bg">
       <header className="sticky top-0 z-30 border-b border-border bg-surface/95 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-[1240px] items-center justify-between gap-3 px-4 sm:px-6">
-          {LANDING_URL ? <a href={LANDING_URL} aria-label="IndustriaLink home">{logo}</a> : <Link to="/jobs" aria-label="IndustriaLink jobs">{logo}</Link>}
-          <div className="flex items-center gap-2">
+          {LANDING_URL ? <a href={LANDING_URL} className="min-w-0" aria-label="IndustriaLink home">{logo}</a> : <Link to="/jobs" className="min-w-0" aria-label="IndustriaLink jobs">{logo}</Link>}
+          <div className="flex shrink-0 items-center gap-1 sm:gap-2">
             <LangToggle className="hidden sm:flex" />
             <ThemeToggle className="h-9 w-9" />
             {user ? (
               <LinkButton to={homeFor(user.role)} size="sm">{t("Go to dashboard")}</LinkButton>
             ) : (
               <>
-                <Link to="/login?as=worker" className="rounded-lg px-3 py-2 text-small font-semibold text-ink-secondary hover:text-ink">{t("Log in")}</Link>
+                <Link to="/login?as=worker" className="whitespace-nowrap rounded-lg px-2 py-2 text-small sm:px-3 font-semibold text-ink-secondary hover:text-ink">{t("Log in")}</Link>
                 <LinkButton to="/signup?as=worker" size="sm">{t("Sign up free")}</LinkButton>
               </>
             )}

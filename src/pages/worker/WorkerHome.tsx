@@ -1,13 +1,11 @@
 import { jobsForTrade, tWorkerTrade } from "@/lib/customTrade";
 import { useMemo, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowRight, CalendarClock, Mic, MessageCircle, Search, SlidersHorizontal } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { ArrowRight, CalendarClock, Mic, Search, SlidersHorizontal } from "lucide-react";
 import { t } from "@/lib/i18n";
 import { workerApi } from "@/api/worker";
-import { accountApi } from "@/api/extra";
 import { qk } from "@/api/keys";
-import { errorMessage } from "@/api/client";
 import { useUser } from "@/app/AuthContext";
 import { EXPERIENCE_LABEL } from "@/lib/labels";
 import { formatDateTime } from "@/lib/format";
@@ -200,8 +198,6 @@ function ProfileColumn() {
         <MiniStat to="/worker/saved" label={t("Saved")} value={s?.saved} unit={t("jobs")} />
         <MiniStat to="/worker/profile" label={t("Experience")} value={p?.experience ? t(EXPERIENCE_LABEL[p.experience]) : "–"} />
       </div>
-
-      <AlertsCard />
     </aside>
   );
 }
@@ -213,31 +209,5 @@ function MiniStat({ to, label, value, unit }: { to: string; label: string; value
       <span className={cn("font-extrabold leading-tight text-ink tabular", typeof value === "number" ? "text-[26px]" : "text-body-lg")}>{value ?? "–"}</span>
       {unit && <span className="text-caption text-ink-muted">{unit}</span>}
     </Link>
-  );
-}
-
-/** Real setting: turns WhatsApp job alerts on or off (Settings → Notifications). */
-function AlertsCard() {
-  const qc = useQueryClient();
-  const toast = useToast();
-  const settings = useQuery({ queryKey: qk.settings, queryFn: accountApi.settings });
-  const on = !!settings.data?.whatsappAlerts && !!settings.data?.jobAlerts;
-  const save = useMutation({
-    mutationFn: (v: boolean) => accountApi.updateSettings(v ? { whatsappAlerts: true, jobAlerts: true } : { whatsappAlerts: false }),
-    onSuccess: (d) => { qc.setQueryData(qk.settings, d); toast.success(d.whatsappAlerts ? t("WhatsApp job alerts turned on") : t("WhatsApp job alerts turned off")); },
-    onError: (e) => toast.error(errorMessage(e)),
-  });
-  return (
-    <div className="flex items-center gap-3 rounded-2xl bg-surface-muted p-4 sm:col-span-2 xl:col-span-1">
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-tile-green text-tile-green-ink"><MessageCircle className="h-5 w-5" aria-hidden /></span>
-      <span className="min-w-0 flex-1">
-        <span className="block text-small font-bold text-ink">{t("Job alerts on WhatsApp")}</span>
-        <span className="block text-caption text-ink-muted">{t("New jobs for your trade, near you")}</span>
-      </span>
-      <button type="button" role="switch" aria-checked={on} aria-label={t("Job alerts on WhatsApp")} disabled={settings.isLoading || save.isPending} onClick={() => save.mutate(!on)}
-        className={cn("relative h-6 w-11 shrink-0 rounded-full transition-colors duration-200 disabled:opacity-50", on ? "bg-primary" : "bg-border-strong")}>
-        <span className={cn("absolute left-[3px] top-[3px] h-[18px] w-[18px] rounded-full bg-white shadow-xs transition-transform duration-200", on && "translate-x-5")} />
-      </button>
-    </div>
   );
 }

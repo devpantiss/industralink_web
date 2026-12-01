@@ -1,11 +1,12 @@
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bell, Eye, KeyRound, Languages, LifeBuoy, Monitor, Moon, Palette, ShieldAlert, SlidersHorizontal, Smartphone, Sun, Trash2 } from "lucide-react";
+import { Eye, KeyRound, Languages, LifeBuoy, Monitor, Moon, Palette, ShieldAlert, SlidersHorizontal, Smartphone, Sun, Trash2 } from "lucide-react";
 import { setThemeChoice, useThemeChoice, type ThemeChoice } from "@/lib/theme";
 import type { PlatformSettings, UserSettings } from "@/types";
 import { accountApi, passwordApi, platformApi } from "@/api/extra";
 import { qk } from "@/api/keys";
+import { authApi } from "@/api/auth";
 import { errorMessage } from "@/api/client";
 import { useAuth, useUser } from "@/app/AuthContext";
 import { LANGS, t, useLang } from "@/lib/i18n";
@@ -34,7 +35,7 @@ export default function Settings() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-4">
-      <PageHeader title={t("Settings")} description={worker ? t("Language, alerts and your account.") : "Alerts, password and your account."} />
+      <PageHeader title={t("Settings")} description={worker ? t("Language, privacy and your account.") : "Appearance, password and your account."} />
       {q.isLoading || !q.data ? <ListSkeleton count={2} /> : (
         <>
           {worker && (
@@ -47,16 +48,6 @@ export default function Settings() {
                     {l.code !== "en" && <span className="block text-caption text-ink-muted">{l.english}</span>}
                   </button>
                 ))}
-              </div>
-            </Section>
-          )}
-
-          {user.role !== "admin" && (
-            <Section icon={<Bell className="h-5 w-5" />} title={t("Alerts")} description={worker ? t("How we tell you about new jobs and replies.") : "How we tell you about new applicants and replies."}>
-              <div className="divide-y divide-border">
-                <Toggle label={worker ? t("New jobs that match me") : "New applicants on my jobs"} checked={q.data.jobAlerts} onChange={(v) => save.mutate({ jobAlerts: v })} />
-                <Toggle label={t("SMS")} hint={worker ? t("Interview and offer updates by SMS.") : undefined} checked={q.data.smsAlerts} onChange={(v) => save.mutate({ smsAlerts: v })} />
-                <Toggle label="WhatsApp" hint={worker ? t("Job alerts and updates on WhatsApp.") : undefined} checked={q.data.whatsappAlerts} onChange={(v) => save.mutate({ whatsappAlerts: v })} />
               </div>
             </Section>
           )}
@@ -137,6 +128,8 @@ function PasswordSection() {
   const user = useUser();
   const { setUser } = useAuth();
   const hasPassword = user.hasPassword !== false;
+  // The password may have been set on the phone meanwhile.
+  useEffect(() => { authApi.me().then(setUser).catch(() => undefined); }, [setUser]);
   const [cur, setCur] = useState("");
   const [next, setNext] = useState("");
   const [error, setError] = useState<string>();
@@ -243,7 +236,7 @@ function DeleteSection() {
         <p className="text-body text-ink-secondary">
           {worker
             ? t("Your profile, resume and documents are deleted straight away. Open applications are withdrawn. This can't be undone.")
-            : "Your company's open jobs close and the company page is hidden. This can't be undone."}
+            : "If you are your company's only HR user, its open jobs close and the company page is hidden. This can't be undone."}
         </p>
         <Button variant="danger" className="mt-4" onClick={() => setOpen(true)}>{t("Delete my account")}</Button>
       </CardBody>

@@ -26,7 +26,7 @@ export default function Analytics() {
           <>
             <StatCard tone="blue" label="Total applicants" value={a.totalApplicants} icon={<Users className="h-5 w-5" />} />
             <StatCard tone="green" label="% of openings filled" value={a.fillRate} icon={<CheckCircle2 className="h-5 w-5" />} hint={`On open jobs · ${a.hired} hired in total`} />
-            <StatCard tone="purple" label="Avg. days to hire" value={Math.round(a.avgDaysToHire ?? 0)} icon={<Timer className="h-5 w-5" />} hint={a.avgDaysToHire === null ? "No hires yet" : "From applying to hired"} />
+            <StatCard tone="purple" label="Avg. days to hire" value={a.avgDaysToHire === null ? null : Math.round(a.avgDaysToHire)} icon={<Timer className="h-5 w-5" />} hint={a.avgDaysToHire === null ? "No hires yet" : "From applying to hired"} />
             <StatCard tone="amber" label="% sent a resume file" value={a.resumeShare} icon={<FileText className="h-5 w-5" />} hint="The rest applied with their profile" />
           </>
         ) : [0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-[112px] rounded-lg" />)}
