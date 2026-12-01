@@ -1,8 +1,9 @@
+import { tSector } from "@/lib/customSector";
 import { Link } from "react-router-dom";
 import { t } from "@/lib/i18n";
 import { BadgeCheck, Bookmark, CalendarClock, CheckCircle2, Clock, MapPin } from "lucide-react";
 import type { JobForWorker } from "@/types";
-import { EXPERIENCE_LABEL, JOB_TYPE_LABEL, SECTOR_LABEL, SHIFT_LABEL } from "@/lib/labels";
+import { EXPERIENCE_LABEL, JOB_TYPE_LABEL, SHIFT_LABEL } from "@/lib/labels";
 import { formatCompact, formatDate, formatNumber, timeAgo } from "@/lib/format";
 import { cn } from "@/lib/cn";
 import { CompanyLogo } from "./JobBits";
@@ -57,7 +58,7 @@ export function JobCard({ job, onToggleSave, saving, selected, onSelect }: {
         <div className="min-w-0 flex-1">
           <p className="truncate text-caption font-semibold text-ink-secondary">{job.companyName}</p>
           <h3 className="text-[16px] font-bold leading-snug tracking-tight text-ink">{job.title}</h3>
-          <p className="truncate text-caption text-ink-muted">{job.location.city} · {t(SECTOR_LABEL[job.sector])}</p>
+          <p className="truncate text-caption text-ink-muted">{job.location.city} · {tSector(job)}</p>
         </div>
         {onToggleSave && <SaveButton job={job} onToggle={onToggleSave} saving={saving} className="-mr-1.5 -mt-1" />}
       </div>

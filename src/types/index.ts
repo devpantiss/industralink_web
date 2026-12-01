@@ -6,7 +6,7 @@ export type Role = "worker" | "employer" | "admin";
 export type AccountStatus = "active" | "pending" | "blocked";
 export type VerificationStatus = "pending" | "approved" | "rejected";
 
-export type Sector = "mining" | "metals" | "shipping" | "petroleum" | "logistics" | "automotive";
+export type Sector = "mining" | "metals" | "shipping" | "petroleum" | "logistics" | "automotive" | "other";
 export type Trade =
   | "welder" | "electrician" | "fitter" | "machine_operator" | "driver"
   | "crane_operator" | "helper" | "security" | "supervisor" | "other";
@@ -51,6 +51,8 @@ export interface WorkerProfile {
   name: string;
   phone: string;
   trade?: Trade;
+  /** What the worker typed, only when trade is "other". */
+  customTrade?: string;
   experience?: ExperienceBand;
   qualifications: string[]; // e.g. "ITI", "10th"
   licences: string[]; // e.g. "DGMS", "HMV"
@@ -89,6 +91,8 @@ export interface Company {
   id: string;
   name: string;
   sector: Sector;
+  /** What the company typed, only when sector is "other". */
+  customSector?: string;
   size: string;
   location: Location;
   website?: string;
@@ -154,6 +158,8 @@ export interface Job {
   title: string;
   trade: Trade;
   sector: Sector;
+  /** The company's typed industry, only when sector is "other". Read only. */
+  customSector?: string;
   location: Location;
   payMin?: number;
   payMax?: number;
@@ -418,6 +424,8 @@ export interface TalentProfile {
   userId: string;
   name: string;
   trade?: Trade;
+  /** What the worker typed, only when trade is "other". */
+  customTrade?: string;
   experience?: ExperienceBand;
   qualifications: string[];
   licences: string[];
@@ -513,5 +521,5 @@ export interface AuthResponse {
 
 export type JobInput = Omit<
   Job,
-  "id" | "companyId" | "companyName" | "companyVerified" | "companyLogoUrl" | "postedAt" | "applicantsCount" | "newApplicantsCount"
+  "id" | "companyId" | "companyName" | "companyVerified" | "companyLogoUrl" | "customSector" | "postedAt" | "applicantsCount" | "newApplicantsCount"
 >;

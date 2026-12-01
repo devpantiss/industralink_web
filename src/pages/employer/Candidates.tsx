@@ -1,9 +1,10 @@
+import { workerTrade } from "@/lib/customTrade";
 import { useState, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronRight, Search } from "lucide-react";
 import type { ApplicationStage } from "@/types";
-import { EXPERIENCE_LABEL, STAGE_LABEL, TRADE_LABEL } from "@/lib/labels";
+import { EXPERIENCE_LABEL, STAGE_LABEL } from "@/lib/labels";
 import { timeAgo } from "@/lib/format";
 import { employerApi } from "@/api/employer";
 import { qk } from "@/api/keys";
@@ -58,7 +59,7 @@ export default function Candidates() {
                     <div className="min-w-0">
                       <p className="truncate text-body font-medium text-ink">{c.worker.name}</p>
                       <p className="truncate text-small text-ink-muted">
-                        {c.worker.trade ? TRADE_LABEL[c.worker.trade] : "—"} · {c.worker.experience ? EXPERIENCE_LABEL[c.worker.experience] : "—"} · {c.worker.location?.city ?? "—"}
+                        {workerTrade(c.worker) ?? "—"} · {c.worker.experience ? EXPERIENCE_LABEL[c.worker.experience] : "—"} · {c.worker.location?.city ?? "—"}
                       </p>
                     </div>
                   </div>

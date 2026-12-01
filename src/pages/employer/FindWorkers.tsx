@@ -1,5 +1,7 @@
+import { workerTrade } from "@/lib/customTrade";
+import { useDebounced } from "@/hooks/useDebounced";
 import { useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, EyeOff, MapPin, Search, Send, ShieldCheck } from "lucide-react";
 import type { ExperienceBand, TalentProfile, Trade } from "@/types";
 import { talentApi } from "@/api/extra";
@@ -27,8 +29,10 @@ export default function FindWorkers() {
   const [experience, setExperience] = useState<ExperienceBand | "">("");
   const [city, setCity] = useState("");
   const [relocate, setRelocate] = useState(true);
-  const params = { q: q.trim() || undefined, trade, experience, city: city.trim() || undefined, relocate: city.trim() ? relocate : undefined };
-  const list = useQuery({ queryKey: qk.employer.talent(params), queryFn: () => talentApi.search(params), retry: (n, e) => !["NOT_VERIFIED", "DISABLED"].includes(errorCode(e) ?? "") && n < 2 });
+  const typed = useDebounced(q.trim());
+  const place = useDebounced(city.trim());
+  const params = { q: typed || undefined, trade, experience, city: place || undefined, relocate: place ? relocate : undefined };
+  const list = useQuery({ queryKey: qk.employer.talent(params), queryFn: () => talentApi.search(params), retry: (n, e) => !["NOT_VERIFIED", "DISABLED"].includes(errorCode(e) ?? "") && n < 2, placeholderData: keepPreviousData });
   const [inviting, setInviting] = useState<TalentProfile | null>(null);
   const blocked = list.isError && ["NOT_VERIFIED", "DISABLED"].includes(errorCode(list.error) ?? "");
 
@@ -39,7 +43,7 @@ export default function FindWorkers() {
         <label className="relative">
           <span className="sr-only">Skill, licence or name</span>
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" aria-hidden />
-          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Skill, licence or name (e.g. MIG, DGMS)" className="pl-9" />
+          <Input value={q} maxLength={100} onChange={(e) => setQ(e.target.value)} placeholder="Skill, licence or name (e.g. MIG, DGMS)" className="pl-9" />
         </label>
         <Select aria-label="Trade" value={trade} onChange={(e) => setTrade(e.target.value as Trade)}>
           <option value="">Any trade</option>
@@ -52,7 +56,7 @@ export default function FindWorkers() {
         <label className="relative">
           <span className="sr-only">City or state</span>
           <MapPin className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" aria-hidden />
-          <Input value={city} onChange={(e) => setCity(e.target.value)} placeholder="City or state" className="pl-9" />
+          <Input value={city} maxLength={80} onChange={(e) => setCity(e.target.value)} placeholder="City or state" className="pl-9" />
         </label>
         {city.trim() && <div className="md:col-span-4"><Checkbox label="Also show workers ready to move here" checked={relocate} onChange={setRelocate} /></div>}
       </div>
@@ -61,11 +65,11 @@ export default function FindWorkers() {
 
       {list.isLoading ? <ListSkeleton count={3} /> : blocked ? (
         <Banner tone="warning" icon={<ShieldCheck className="h-5 w-5" />}>{errorMessage(list.error)}</Banner>
-      ) : list.isError ? <ErrorState onRetry={() => list.refetch()} /> : list.data!.length === 0 ? (
+      ) : list.isError ? <ErrorState message={errorMessage(list.error)} onRetry={() => list.refetch()} /> : list.data!.length === 0 ? (
         <EmptyState art="people" title="No workers match" description="Try fewer filters, or search a nearby city." />
       ) : (
         <>
-          <p className="mb-2 text-small text-ink-secondary">{list.data!.length} worker{list.data!.length === 1 ? "" : "s"}</p>
+          <p className="mb-2 text-small text-ink-secondary">{list.data!.length} worker{list.data!.length === 1 ? "" : "s"}{list.data!.length === 100 && ". Showing the first 100, add filters to narrow the search."}</p>
           <ul className="stagger grid gap-3 lg:grid-cols-2">
             {list.data!.map((w) => <WorkerCard key={w.userId} w={w} onInvite={() => setInviting(w)} />)}
           </ul>
@@ -83,8 +87,8 @@ function WorkerCard({ w, onInvite }: { w: TalentProfile; onInvite: () => void })
         <Avatar name={w.name} src={w.photoUrl} />
         <div className="min-w-0 flex-1">
           <p className="truncate text-h3 text-ink">{w.name}</p>
-          <p className="text-small text-ink-secondary">{w.trade ? TRADE_LABEL[w.trade] : "Trade not given"} · {w.experience ? EXPERIENCE_LABEL[w.experience] : "—"}</p>
-          <p className="flex items-center gap-1 text-small text-ink-muted"><MapPin className="h-3.5 w-3.5" aria-hidden />{w.location ? `${w.location.city}, ${w.location.state}` : "—"}{w.willingToRelocate && " · ready to move"}</p>
+          <p className="text-small text-ink-secondary">{workerTrade(w) ?? "Trade not given"} · {w.experience ? EXPERIENCE_LABEL[w.experience] : "—"}</p>
+          <p className="flex items-center gap-1 text-small text-ink-muted"><MapPin className="h-3.5 w-3.5" aria-hidden />{w.location ? [w.location.city, w.location.state].filter(Boolean).join(", ") : "—"}{w.willingToRelocate && " · ready to move"}</p>
         </div>
         {w.expectedPay ? <p className="shrink-0 text-right text-small text-ink-secondary"><span className="block font-semibold text-ink">₹{formatNumber(w.expectedPay)}</span>expects / month</p> : null}
       </div>
@@ -115,12 +119,12 @@ function InviteDialog({ worker, onClose }: { worker: TalentProfile; onClose: () 
   const invite = useMutation({
     mutationFn: () => talentApi.invite(worker.userId, chosen),
     onSuccess: () => { toast.success(`${worker.name} was sent the job. They'll see it in their notifications.`); qc.invalidateQueries({ queryKey: ["employer", "talent"] }); onClose(); },
-    onError: (e) => toast.error(errorMessage(e)),
+    onError: (e) => { toast.error(errorMessage(e)); qc.invalidateQueries({ queryKey: ["employer", "talent"] }); },
   });
   return (
     <Modal open onClose={onClose} title={`Invite ${worker.name} to apply`}
       footer={<><Button variant="secondary" onClick={onClose}>Cancel</Button><Button loading={invite.isPending} disabled={!chosen} onClick={() => invite.mutate()}>Send invite</Button></>}>
-      {jobs.isLoading ? <ListSkeleton count={1} /> : options.length === 0 ? (
+      {jobs.isLoading ? <ListSkeleton count={1} /> : jobs.isError ? <ErrorState message={errorMessage(jobs.error)} onRetry={() => jobs.refetch()} /> : options.length === 0 ? (
         <p>No open jobs to invite them to. They may have applied or been invited to all of them already.</p>
       ) : (
         <>

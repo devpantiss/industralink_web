@@ -1,3 +1,5 @@
+import { CustomSectorField, focusOtherField } from "@/components/domain/OtherField";
+import { customSectorError, sectorFields } from "@/lib/customSector";
 import { useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { Company, HiringType, Sector } from "@/types";
@@ -26,7 +28,7 @@ export default function CompanyPage() {
   useEffect(() => { if (q.data) setC(q.data); }, [q.data]);
 
   const save = useMutation({
-    mutationFn: (resubmit: boolean) => employerApi.updateCompany({ ...c!, sites: (c!.sites ?? []).map((x) => x.trim()).filter(Boolean), resubmit }),
+    mutationFn: (resubmit: boolean) => employerApi.updateCompany({ ...c!, ...sectorFields(c!.sector, c!.customSector), sites: (c!.sites ?? []).map((x) => x.trim()).filter(Boolean), resubmit }),
     onSuccess: (_d, resubmit) => { qc.invalidateQueries({ queryKey: qk.employer.all }); toast.success(resubmit ? "Sent for review again" : "Company profile saved"); },
     onError: (e) => toast.error(errorMessage(e)),
   });
@@ -37,11 +39,14 @@ export default function CompanyPage() {
   const submit = (resubmit: boolean) => {
     const e: Record<string, string> = {};
     if (!c.name.trim()) e.name = "Enter the company name.";
+    const otherError = c.sector === "other" ? customSectorError(c.customSector) : undefined;
+    if (otherError) e.customSector = otherError;
     if (!c.location.city.trim()) e.city = "Enter the city of your main site.";
     if (!c.location.state.trim()) e.state = "Enter the state.";
     if (c.hrPhone && !/^[6-9]\d{9}$/.test(c.hrPhone)) e.hrPhone = "Enter a 10-digit mobile number.";
     if (c.pincode && !/^\d{6}$/.test(c.pincode)) e.pincode = "Pincode has 6 digits.";
     setErrors(e);
+    if (e.customSector) focusOtherField();
     if (Object.keys(e).length) return toast.error("Please fix the highlighted fields.");
     save.mutate(resubmit);
   };
@@ -56,10 +61,13 @@ export default function CompanyPage() {
           <div className="sm:col-span-2"><LogoPicker name={c.name} sector={c.sector} value={c.logoUrl} onChange={(logoUrl) => set({ logoUrl })} /></div>
           <Field label="Company name" required error={errors.name} className="sm:col-span-2">{(id, d) => <Input id={id} aria-describedby={d} invalid={!!errors.name} value={c.name} onChange={(e) => set({ name: e.target.value })} />}</Field>
           <Field label="Industry">{(id) => (
-            <Select id={id} value={c.sector} onChange={(e) => set({ sector: e.target.value as Sector })}>
+            <Select id={id} value={c.sector ?? ""} onChange={(e) => set({ sector: e.target.value as Sector })}>
+              {!c.sector && <option value="" disabled>Choose…</option>}
               {(Object.keys(SECTOR_LABEL) as Sector[]).map((s) => <option key={s} value={s}>{SECTOR_LABEL[s]}</option>)}
             </Select>
           )}</Field>
+          {c.sector === "other" && <CustomSectorField value={c.customSector ?? ""} error={errors.customSector}
+            onChange={(customSector) => { setErrors({ ...errors, customSector: "" }); set({ customSector }); }} />}
           <Field label="Company size">{(id) => (
             <Select id={id} value={c.size} onChange={(e) => set({ size: e.target.value })}>
               {["1–50", "50–200", "200–1000", "1000+"].map((s) => <option key={s} value={s}>{s} people</option>)}

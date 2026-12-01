@@ -1,10 +1,11 @@
+import { tSector } from "@/lib/customSector";
 import { useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Briefcase, Building2, Globe, MapPin, Users } from "lucide-react";
 import { workerApi } from "@/api/worker";
 import { qk } from "@/api/keys";
 import { errorCode } from "@/api/client";
-import { HIRING_TYPE_LABEL, SECTOR_LABEL } from "@/lib/labels";
+import { HIRING_TYPE_LABEL } from "@/lib/labels";
 import { VerifiedTick } from "@/components/ui/Badge";
 import { LinkButton } from "@/components/ui/Button";
 import { EmptyState, ErrorState, ListSkeleton } from "@/components/ui/States";
@@ -34,7 +35,7 @@ export default function CompanyDetail() {
             <VerifiedTick verified={c.verification === "approved"} />
           </div>
           <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-body text-ink-secondary">
-            <li className="flex items-center gap-1.5"><Briefcase className="h-4 w-4" aria-hidden /> {t(SECTOR_LABEL[c.sector])}</li>
+            <li className="flex items-center gap-1.5"><Briefcase className="h-4 w-4" aria-hidden /> {tSector(c)}</li>
             <li className="flex items-center gap-1.5"><MapPin className="h-4 w-4" aria-hidden /> {c.location.city}{c.location.state ? `, ${c.location.state}` : ""}</li>
             <li className="flex items-center gap-1.5"><Users className="h-4 w-4" aria-hidden /> {c.size} {t("people")}</li>
             {c.website && <li className="flex items-center gap-1.5"><Globe className="h-4 w-4" aria-hidden /> {c.website}</li>}

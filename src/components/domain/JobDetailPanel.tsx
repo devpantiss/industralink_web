@@ -1,9 +1,10 @@
+import { tSector } from "@/lib/customSector";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, BadgeCheck, Building2, CalendarClock, CheckCircle2, Clock, Flag, Globe, MapPin, MessageCircle, Phone, Share2, ShieldCheck, Users } from "lucide-react";
 import type { JobForWorker } from "@/types";
-import { EXPERIENCE_LABEL, HIRING_TYPE_LABEL, PAY_TYPE_LABEL, SECTOR_LABEL, SHIFT_LABEL } from "@/lib/labels";
+import { EXPERIENCE_LABEL, HIRING_TYPE_LABEL, PAY_TYPE_LABEL, SHIFT_LABEL } from "@/lib/labels";
 import { formatDate, formatPay, timeAgo } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/cn";
@@ -197,7 +198,7 @@ function CompanyTab({ job }: { job: JobForWorker }) {
         <p className="text-body text-ink-secondary">{c.about || t("This company hasn't added a description yet.")}</p>
       </div>
       <dl className="grid grid-cols-2 gap-2.5">
-        <CoFact label={t("Industry")} value={t(SECTOR_LABEL[c.sector])} />
+        <CoFact label={t("Industry")} value={tSector(c)} />
         <CoFact label={t("Workers")} value={<span className="inline-flex items-center gap-1.5"><Users className="h-4 w-4 text-ink-muted" aria-hidden />{c.size}</span>} />
         <CoFact label={t("Location")} value={`${c.location.city}, ${c.location.state}`} />
         {c.hiringType && <CoFact label={t("Hiring as")} value={t(HIRING_TYPE_LABEL[c.hiringType])} />}

@@ -1,3 +1,4 @@
+import { tSector } from "@/lib/customSector";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -43,7 +44,7 @@ export default function Companies() {
                     <CompanyLogo job={{ companyName: c.name, sector: c.sector, companyLogoUrl: c.logoUrl }} className="h-12 w-12" />
                     <div className="min-w-0 flex-1">
                       <p className="flex items-center gap-1.5 text-h3 text-ink"><span className="min-w-0 truncate">{c.name}</span> <span className="shrink-0"><VerifiedTick verified /></span></p>
-                      <p className="truncate text-small text-ink-secondary">{t(SECTOR_LABEL[c.sector])}</p>
+                      <p className="truncate text-small text-ink-secondary">{tSector(c)}</p>
                       <p className="mt-1 flex flex-wrap gap-x-3 text-caption text-ink-muted">
                         <span className="inline-flex items-center gap-1"><MapPin className="h-3.5 w-3.5" aria-hidden />{c.location.city || "—"}</span>
                         <span className="inline-flex items-center gap-1"><Users className="h-3.5 w-3.5" aria-hidden />{c.size}</span>

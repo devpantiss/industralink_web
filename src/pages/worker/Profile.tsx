@@ -1,3 +1,5 @@
+import { CustomTradeField, focusOtherField } from "@/components/domain/OtherField";
+import { customTradeError, tradeFields, tWorkerTrade } from "@/lib/customTrade";
 import { useState, type ReactNode } from "react";
 import { resizeImage } from "@/lib/image";
 import { t } from "@/lib/i18n";
@@ -43,7 +45,7 @@ export default function Profile() {
                   <Badge tone="success" icon={<BadgeCheck className="h-3 w-3" aria-hidden />}>{t("Mobile verified")}</Badge>
                 </div>
                 <p className="text-body text-ink-secondary">
-                  {profile.data.trade ? t(TRADE_LABEL[profile.data.trade]) : t("Trade not added")} · +91 {profile.data.phone}
+                  {tWorkerTrade(profile.data) ?? t("Trade not added")} · +91 {profile.data.phone}
                 </p>
               </div>
               {summary.data && (
@@ -110,7 +112,7 @@ function ProfileDetails({ p }: { p: WorkerProfile }) {
         <CardHeader title={t("Work")} action={editBtn("work")} />
         <CardBody>
           <DefinitionList items={[
-            [t("Trade"), p.trade ? t(TRADE_LABEL[p.trade]) : ""],
+            [t("Trade"), tWorkerTrade(p) ?? ""],
             [t("Experience"), p.experience ? t(EXPERIENCE_LABEL[p.experience]) : ""],
             [t("Education"), p.qualifications.join(", ")],
             [t("Licences / certificates"), p.licences.join(", ")],
@@ -167,10 +169,11 @@ function EditDrawer({ section, profile, onClose }: { section: Exclude<Section, n
   const [d, setD] = useState<WorkerProfile>(profile);
   const [skill, setSkill] = useState("");
   const [error, setError] = useState<string>();
+  const [tradeError, setTradeError] = useState<string>();
   const qc = useQueryClient();
   const toast = useToast();
   const save = useMutation({
-    mutationFn: () => workerApi.updateProfile(d),
+    mutationFn: () => workerApi.updateProfile({ ...d, ...tradeFields(d.trade, d.customTrade) }),
     onSuccess: () => { qc.invalidateQueries({ queryKey: qk.worker.all }); toast.success("Profile updated"); onClose(); },
     onError: (e) => toast.error(errorMessage(e)),
   });
@@ -186,6 +189,11 @@ function EditDrawer({ section, profile, onClose }: { section: Exclude<Section, n
   const submit = () => {
     if (section === "personal" && d.name.trim().length < 2) return setError("Please enter your name.");
     if (section === "personal" && d.pincode && d.pincode.length !== 6) return toast.error("Pincode has 6 digits.");
+    if (section === "work" && d.trade === "other") {
+      const problem = customTradeError(d.customTrade);
+      setTradeError(problem);
+      if (problem) return focusOtherField();
+    }
     save.mutate();
   };
 
@@ -202,6 +210,8 @@ function EditDrawer({ section, profile, onClose }: { section: Exclude<Section, n
                 {(Object.keys(TRADE_LABEL) as Trade[]).map((t) => <option key={t} value={t}>{TRADE_LABEL[t]}</option>)}
               </Select>
             )}</Field>
+            {d.trade === "other" && <CustomTradeField value={d.customTrade ?? ""} error={tradeError}
+              onChange={(customTrade) => { setTradeError(undefined); setD({ ...d, customTrade }); }} />}
             <Group label="Experience">
               {(Object.keys(EXPERIENCE_LABEL) as ExperienceBand[]).map((x) => <Chip key={x} selected={d.experience === x} onClick={() => setD({ ...d, experience: x })}>{EXPERIENCE_LABEL[x]}</Chip>)}
             </Group>

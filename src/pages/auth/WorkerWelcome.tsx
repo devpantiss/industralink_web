@@ -1,4 +1,6 @@
-import { useState, type FormEvent } from "react";
+import { CustomTradeField, focusOtherField } from "@/components/domain/OtherField";
+import { customTradeError, tradeFields } from "@/lib/customTrade";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { t } from "@/lib/i18n";
 import { useNavigate } from "react-router-dom";
 import { takeNext } from "@/lib/next";
@@ -81,6 +83,12 @@ function ProfileSteps() {
     };
   });
   const [busy, setBusy] = useState(false);
+  const [tradeError, setTradeError] = useState<string>();
+  const otherBox = useRef<HTMLFormElement>(null);
+  // The "Other" input opens below the list: bring it above the sticky bar.
+  useEffect(() => {
+    if (p.trade === "other") otherBox.current?.scrollIntoView({ block: "nearest" });
+  }, [p.trade, step]);
   const { setUser } = useAuth();
   const navigate = useNavigate();
   const toast = useToast();
@@ -89,10 +97,12 @@ function ProfileSteps() {
   const toggle = (key: "qualifications" | "licences", v: string) =>
     setP((s) => ({ ...s, [key]: s[key]!.includes(v) ? s[key]!.filter((x) => x !== v) : [...s[key]!, v] }));
 
-  const finish = async () => {
+  const finish = async (skipped = false) => {
     setBusy(true);
+    // "Skip for now" with an unfinished "Other": leave the trade empty instead of refusing to skip.
+    const trade = skipped && p.trade === "other" && customTradeError(p.customTrade) ? undefined : p.trade;
     try {
-      await workerApi.updateProfile(p);
+      await workerApi.updateProfile({ ...p, ...tradeFields(trade, p.customTrade) });
       setUser(await authApi.completeOnboarding());
       qc.invalidateQueries();
       toast.success(t("Profile ready! Here are jobs for you."));
@@ -104,7 +114,18 @@ function ProfileSteps() {
     }
   };
 
-  const next = () => (step < 2 ? setStep(step + 1) : finish());
+  const next = () => {
+    if (step === 0 && p.trade === "other") {
+      const problem = customTradeError(p.customTrade);
+      setTradeError(problem);
+      if (problem) {
+        focusOtherField();
+        return otherBox.current?.scrollIntoView({ block: "nearest" });
+      }
+    }
+    if (step < 2) setStep(step + 1);
+    else void finish();
+  };
 
   return (
     <div className="mx-auto max-w-2xl">
@@ -119,7 +140,7 @@ function ProfileSteps() {
                 const Icon = TRADE_ICON[tr];
                 const on = p.trade === tr;
                 return (
-                  <button key={tr} type="button" aria-pressed={on} onClick={() => setP({ ...p, trade: tr })}
+                  <button key={tr} type="button" aria-pressed={on} onClick={() => { setTradeError(undefined); setP({ ...p, trade: tr }); }}
                     className={cn("flex min-h-[96px] flex-col items-center justify-center gap-2 rounded-lg border p-4 text-body-lg font-medium transition-colors",
                       on ? "border-primary bg-primary-soft text-primary ring-1 ring-primary" : "border-border bg-surface text-ink hover:border-border-strong")}>
                     <Icon className="h-7 w-7" aria-hidden /> {t(TRADE_LABEL[tr])}
@@ -127,6 +148,12 @@ function ProfileSteps() {
                 );
               })}
             </div>
+            {p.trade === "other" && (
+              <form ref={otherBox} className="mt-6 scroll-mb-32" noValidate onSubmit={(e) => { e.preventDefault(); next(); }}>
+                <CustomTradeField inputSize="lg" autoFocus value={p.customTrade ?? ""} error={tradeError}
+                  onChange={(customTrade) => { setTradeError(undefined); setP({ ...p, customTrade }); }} />
+              </form>
+            )}
           </section>
         )}
 
@@ -180,7 +207,7 @@ function ProfileSteps() {
       </div>
 
       <div className="glass sticky bottom-4 mt-10 flex items-center justify-between gap-3 rounded-2xl border p-3">
-        {step > 0 ? <Button variant="ghost" onClick={() => setStep(step - 1)}>{t("Back")}</Button> : <Button variant="ghost" onClick={finish} disabled={busy}>{t("Skip for now")}</Button>}
+        {step > 0 ? <Button variant="ghost" onClick={() => setStep(step - 1)}>{t("Back")}</Button> : <Button variant="ghost" onClick={() => finish(true)} disabled={busy}>{t("Skip for now")}</Button>}
         <Button size="lg" onClick={next} loading={busy} disabled={step === 0 && !p.trade}>{step < 2 ? t("Continue") : t("Show me jobs")}</Button>
       </div>
     </div>

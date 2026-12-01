@@ -6,7 +6,7 @@ import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/cn";
 
 export const SECTOR_ICON: Record<Sector, LucideIcon> = {
-  mining: Pickaxe, metals: Factory, shipping: Ship, petroleum: Fuel, logistics: Truck, automotive: Car,
+  mining: Pickaxe, metals: Factory, shipping: Ship, petroleum: Fuel, logistics: Truck, automotive: Car, other: HardHat,
 };
 
 const BENEFIT_ICON: Record<Benefit, LucideIcon> = {
@@ -40,6 +40,7 @@ export const SECTOR_TINT: Record<Sector, string> = {
   petroleum: "bg-tile-rose text-tile-rose-ink",
   logistics: "bg-tile-green text-tile-green-ink",
   automotive: "bg-tile-purple text-tile-purple-ink",
+  other: "bg-tile-blue text-tile-blue-ink",
 };
 
 /** Solid brand-style colours for company logos. Picked from the company name, so a company always looks the same. */
@@ -53,6 +54,7 @@ const SECTOR_GLYPH: Record<Sector, string> = {
   automotive: "M12 2.5a9.5 9.5 0 1 0 0 19 9.5 9.5 0 0 0 0-19zm0 5a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9z",
   mining: "M1.5 20 9 6.5l4.2 7 2.3-3.5L22.5 20z",
   petroleum: "M12 2.5s7.5 7.8 7.5 12.5a7.5 7.5 0 0 1-15 0C4.5 10.3 12 2.5 12 2.5z",
+  other: "M3 21V10l6 4v-4l6 4V3h6v18z",
 };
 
 export function companyColor(name: string) {

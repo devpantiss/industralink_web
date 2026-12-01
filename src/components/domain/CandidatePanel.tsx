@@ -1,9 +1,10 @@
+import { workerTrade } from "@/lib/customTrade";
 import { useEffect, useState } from "react";
 import { useMutation, useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { Briefcase, CalendarClock, ChevronRight, Download, ExternalLink, FileImage, FileText, MapPin, MessageCircle, MessageSquare, Phone, Printer, Star } from "lucide-react";
 import { Link } from "react-router-dom";
 import type { ApplicationStage, Candidate, DocType, Offer, PayPeriod, PayType, WorkHistoryItem, WorkerDocument } from "@/types";
-import { AVAILABILITY_LABEL, DOC_TYPE_LABEL, EMPLOYMENT_TYPE_LABEL, EXPERIENCE_LABEL, PAY_TYPE_LABEL, PIPELINE_STAGES, SHIFT_LABEL, STAGE_LABEL, TRADE_LABEL } from "@/lib/labels";
+import { AVAILABILITY_LABEL, DOC_TYPE_LABEL, EMPLOYMENT_TYPE_LABEL, EXPERIENCE_LABEL, PAY_TYPE_LABEL, PIPELINE_STAGES, SHIFT_LABEL, STAGE_LABEL } from "@/lib/labels";
 import { formatBytes, formatDate, formatDateTime, formatNumber } from "@/lib/format";
 import { employerApi, type InterviewInput, type OfferInput } from "@/api/employer";
 import { qk } from "@/api/keys";
@@ -121,7 +122,7 @@ export function CandidateDrawer({ c, onClose, onMove, moving, showJob }: { c: Ca
 
   return (
     <Drawer open onClose={onClose} width="max-w-[640px]"
-      title={<span className="flex items-center gap-3"><Avatar name={w.name} src={w.photoUrl} /> <span className="min-w-0"><span className="block truncate">{w.name}</span><span className="block text-small font-normal text-ink-muted">{w.trade ? TRADE_LABEL[w.trade] : "Worker"} · {w.experience ? EXPERIENCE_LABEL[w.experience] : "—"} · {w.location?.city ?? "—"}</span></span></span>}
+      title={<span className="flex items-center gap-3"><Avatar name={w.name} src={w.photoUrl} /> <span className="min-w-0"><span className="block truncate">{w.name}</span><span className="block text-small font-normal text-ink-muted">{workerTrade(w) ?? "Worker"} · {w.experience ? EXPERIENCE_LABEL[w.experience] : "—"} · {w.location?.city ?? "—"}</span></span></span>}
       subtitle={<span className="flex flex-wrap items-center gap-2">{showJob && <span>For <span className="font-medium text-ink">{c.jobTitle}</span> ·</span>} <StageBadge stage={c.stage} /> <span>Applied {formatDate(c.appliedAt)}</span></span>}
       footer={closed ? (
         <p className="w-full text-center text-small text-ink-muted">{c.stage === "withdrawn" ? "This candidate withdrew their application." : `Candidate is ${STAGE_LABEL[c.stage].toLowerCase()}.`}</p>
@@ -206,7 +207,7 @@ export function CandidateDrawer({ c, onClose, onMove, moving, showJob }: { c: Ca
         {tab === "profile" && (
           <div className="animate-page space-y-5">
             <DefinitionList items={[
-              ["Trade", w.trade ? TRADE_LABEL[w.trade] : ""],
+              ["Trade", workerTrade(w) ?? ""],
               ["Experience", w.experience ? EXPERIENCE_LABEL[w.experience] : ""],
               ["Location", w.location ? `${w.location.city}, ${w.location.state}` : ""],
               ["Education", w.qualifications.join(", ")],

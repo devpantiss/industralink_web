@@ -1,3 +1,4 @@
+import { jobsForTrade, tWorkerTrade } from "@/lib/customTrade";
 import { useMemo, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -8,7 +9,7 @@ import { accountApi } from "@/api/extra";
 import { qk } from "@/api/keys";
 import { errorMessage } from "@/api/client";
 import { useUser } from "@/app/AuthContext";
-import { EXPERIENCE_LABEL, TRADE_LABEL } from "@/lib/labels";
+import { EXPERIENCE_LABEL } from "@/lib/labels";
 import { formatDateTime } from "@/lib/format";
 import { cn } from "@/lib/cn";
 import { Avatar, ProgressBar } from "@/components/ui/Misc";
@@ -33,10 +34,11 @@ export default function WorkerHome() {
   const wide = useMediaQuery("(min-width: 1024px)");
   const summary = useQuery({ queryKey: qk.worker.summary, queryFn: workerApi.summary });
   const profile = useQuery({ queryKey: qk.worker.profile, queryFn: workerApi.profile });
-  const trade = profile.data?.trade;
+  const trade = profile.data && tWorkerTrade(profile.data);
+  const forYouFilter = jobsForTrade(profile.data);
   const forYou = useQuery({
-    queryKey: qk.worker.jobs({ forYou: trade }),
-    queryFn: () => workerApi.searchJobs({ trade, sort: "nearest" }),
+    queryKey: qk.worker.jobs({ forYou: forYouFilter }),
+    queryFn: () => workerApi.searchJobs({ ...forYouFilter, sort: "nearest" }),
     enabled: profile.isSuccess,
   });
   const latest = useQuery({ queryKey: qk.worker.jobs({ latest: true }), queryFn: () => workerApi.searchJobs({ sort: "newest" }) });
@@ -71,7 +73,7 @@ export default function WorkerHome() {
         <h1 className="text-[26px] font-extrabold leading-tight tracking-tight text-ink sm:text-[32px]">{t("Welcome back, {name}. Let's find your next job.", { name: first })}</h1>
         <p className="mt-1 text-body text-ink-secondary">
           {trade && profile.data?.location
-            ? t("Jobs matched to your trade ({trade}) and location ({city}).", { trade: t(TRADE_LABEL[trade]), city: profile.data.location.city })
+            ? t("Jobs matched to your trade ({trade}) and location ({city}).", { trade, city: profile.data.location.city })
             : t("New verified jobs are added every day.")}
         </p>
       </div>
@@ -168,7 +170,7 @@ function ProfileColumn() {
       <div className="flex flex-col items-center rounded-2xl bg-surface-muted p-5 text-center sm:row-span-2 xl:row-span-1">
         <Avatar name={user.name} src={p?.photoUrl} size="xl" />
         <p className="mt-3 text-h3 font-bold text-ink">{user.name}</p>
-        <p className="text-small text-ink-secondary">{p?.trade ? t(TRADE_LABEL[p.trade]) : t("Worker")}{p?.experience ? ` · ${t(EXPERIENCE_LABEL[p.experience])}` : ""}</p>
+        <p className="text-small text-ink-secondary">{(p && tWorkerTrade(p)) ?? t("Worker")}{p?.experience ? ` · ${t(EXPERIENCE_LABEL[p.experience])}` : ""}</p>
         {p?.location && <p className="text-caption text-ink-muted">{p.location.city}, {p.location.state}</p>}
         <LinkButton to="/worker/profile" variant="secondary" className="mt-4 w-full rounded-full">{t("Edit profile")}</LinkButton>
         {s && (

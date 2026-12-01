@@ -27,6 +27,7 @@ export const SECTOR_LABEL: Record<Sector, string> = {
   petroleum: "Oil & Gas",
   logistics: "Logistics",
   automotive: "Automotive",
+  other: "Other",
 };
 
 export const EXPERIENCE_LABEL: Record<ExperienceBand, string> = {
@@ -126,7 +127,6 @@ export const HIRING_TYPE_LABEL: Record<HiringType, string> = {
 };
 
 export const tTrade = (trade: Trade) => t(TRADE_LABEL[trade] ?? trade);
-export const tSector = (sector: Sector) => t(SECTOR_LABEL[sector] ?? sector);
 export const tShift = (shift: Shift | "any") => t(SHIFT_LABEL[shift] ?? shift);
 export const tExperience = (exp: ExperienceBand) => t(EXPERIENCE_LABEL[exp] ?? exp);
 export const tJobType = (type: JobType) => t(JOB_TYPE_LABEL[type] ?? type);

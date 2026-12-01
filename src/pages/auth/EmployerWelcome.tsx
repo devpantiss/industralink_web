@@ -1,3 +1,5 @@
+import { CustomSectorField, focusOtherField } from "@/components/domain/OtherField";
+import { customSectorError, sectorFields } from "@/lib/customSector";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
@@ -34,18 +36,21 @@ export default function EmployerWelcome() {
     const e: Record<string, string> = {};
     if (!c.location?.city?.trim()) e.city = "Enter the city of your main site.";
     if (!c.location?.state?.trim()) e.state = "Enter the state.";
+    const otherError = c.sector === "other" ? customSectorError(c.customSector) : undefined;
+    if (otherError) e.customSector = otherError;
     if (!c.hiringType) e.hiringType = "Choose one.";
     if (!/^[6-9]\d{9}$/.test(c.hrPhone ?? "")) e.hrPhone = "Enter a 10-digit mobile number.";
     if (c.pincode && !/^\d{6}$/.test(c.pincode)) e.pincode = "Pincode has 6 digits.";
     if (c.gstNumber && !/^[0-9A-Z]{15}$/.test(c.gstNumber)) e.gst = "GST number has 15 letters and numbers.";
     setErrors(e);
+    if (e.customSector) focusOtherField();
     return !Object.keys(e).length;
   };
 
   const finish = async () => {
     setBusy(true);
     try {
-      await employerApi.updateCompany(c);
+      await employerApi.updateCompany({ ...c, ...sectorFields(c.sector, c.customSector) });
       setUser(await authApi.completeOnboarding());
       qc.invalidateQueries();
       navigate(draft ? "/employer/jobs/new" : "/employer", { replace: true });
@@ -78,6 +83,8 @@ export default function EmployerWelcome() {
                     {(Object.keys(SECTOR_LABEL) as Sector[]).map((s) => <option key={s} value={s}>{SECTOR_LABEL[s]}</option>)}
                   </Select>
                 )}</Field>
+                {c.sector === "other" && <CustomSectorField autoFocus={!c.customSector} value={c.customSector ?? ""} error={errors.customSector}
+                  onChange={(customSector) => { setErrors({ ...errors, customSector: "" }); setC({ ...c, customSector }); }} />}
                 <Field label="Company size">{(id) => (
                   <Select id={id} value={c.size} onChange={(e) => setC({ ...c, size: e.target.value })}>
                     {["1–50", "50–200", "200–1000", "1000+"].map((s) => <option key={s} value={s}>{s} people</option>)}

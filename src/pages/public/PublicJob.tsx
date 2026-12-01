@@ -1,3 +1,4 @@
+import { tSector } from "@/lib/customSector";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { LogoMark } from "@/components/ui/Logo";
 import { useQuery } from "@tanstack/react-query";
@@ -6,7 +7,7 @@ import { publicApi } from "@/api/extra";
 import { qk } from "@/api/keys";
 import { errorCode } from "@/api/client";
 import { useAuth } from "@/app/AuthContext";
-import { EXPERIENCE_LABEL, PAY_TYPE_LABEL, SECTOR_LABEL, SHIFT_LABEL } from "@/lib/labels";
+import { EXPERIENCE_LABEL, PAY_TYPE_LABEL, SHIFT_LABEL } from "@/lib/labels";
 import { formatDate, formatPay, timeAgo } from "@/lib/format";
 import { setNext } from "@/lib/next";
 import { Button, LinkButton } from "@/components/ui/Button";
@@ -70,7 +71,7 @@ export default function PublicJob() {
                   <div className="min-w-0">
                     <h1 className="text-h1 text-ink">{job.title}</h1>
                     <p className="mt-1 flex flex-wrap items-center gap-2 text-body text-ink-secondary">{job.companyName} <VerifiedTick verified={job.companyVerified} /></p>
-                    <p className="text-small text-ink-muted">{t(SECTOR_LABEL[job.sector])} · {t("Posted {time}", { time: timeAgo(job.postedAt) })}</p>
+                    <p className="text-small text-ink-muted">{tSector(job)} · {t("Posted {time}", { time: timeAgo(job.postedAt) })}</p>
                   </div>
                 </div>
                 <dl className="mt-6 grid gap-4 rounded-lg bg-surface-muted p-4 sm:grid-cols-2">

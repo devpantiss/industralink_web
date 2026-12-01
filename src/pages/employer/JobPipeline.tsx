@@ -1,3 +1,4 @@
+import { workerTrade } from "@/lib/customTrade";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -6,7 +7,7 @@ import {
   MapPin, MessageCircle, MessageSquare, Pencil, Phone, Search, Share2, ShieldCheck, Wallet, X,
 } from "lucide-react";
 import type { ApplicationStage, Candidate, Job, WorkerDocument } from "@/types";
-import { AVAILABILITY_LABEL, DOC_TYPE_LABEL, EXPERIENCE_LABEL, PIPELINE_STAGES, SHIFT_LABEL, STAGE_LABEL, TRADE_LABEL, PAY_TYPE_LABEL } from "@/lib/labels";
+import { AVAILABILITY_LABEL, DOC_TYPE_LABEL, EXPERIENCE_LABEL, PIPELINE_STAGES, SHIFT_LABEL, STAGE_LABEL, PAY_TYPE_LABEL } from "@/lib/labels";
 import { formatBytes, formatDate, formatDateTime, formatNumber, formatPay, timeAgo } from "@/lib/format";
 import { employerApi } from "@/api/employer";
 import { qk } from "@/api/keys";
@@ -116,7 +117,7 @@ export default function JobPipeline() {
   };
   const exportCsv = () => {
     const rows = [["Name", "Phone", "City", "Trade", "Experience", "Stage", "Applied on", "Expected pay"],
-      ...searched.map((c) => [c.worker.name, `+91 ${c.worker.phone}`, c.worker.location?.city ?? "", c.worker.trade ? TRADE_LABEL[c.worker.trade] : "", c.worker.experience ? EXPERIENCE_LABEL[c.worker.experience] : "", STAGE_LABEL[c.stage], formatDate(c.appliedAt), c.worker.expectedPay ? String(c.worker.expectedPay) : ""])];
+      ...searched.map((c) => [c.worker.name, `+91 ${c.worker.phone}`, c.worker.location?.city ?? "", workerTrade(c.worker) ?? "", c.worker.experience ? EXPERIENCE_LABEL[c.worker.experience] : "", STAGE_LABEL[c.stage], formatDate(c.appliedAt), c.worker.expectedPay ? String(c.worker.expectedPay) : ""])];
     const csv = rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
@@ -279,7 +280,7 @@ function CandidatePane({ c, job, onMove, moving }: { c: Candidate; job: Job; onM
       <div className="flex flex-wrap items-end justify-between gap-3 border-b border-border px-6 pb-5 pt-2">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2"><h3 className="text-[21px] font-extrabold tracking-tight">{w.name}</h3><StageBadge stage={c.stage} /></div>
-          <p className="text-small text-ink-secondary">{w.trade ? TRADE_LABEL[w.trade] : "Worker"} from {w.location ? `${w.location.city}, ${w.location.state}` : "—"} · {w.experience ? EXPERIENCE_LABEL[w.experience] : "—"}</p>
+          <p className="text-small text-ink-secondary">{workerTrade(w) ?? "Worker"} from {w.location ? `${w.location.city}, ${w.location.state}` : "—"} · {w.experience ? EXPERIENCE_LABEL[w.experience] : "—"}</p>
           <div className="mt-2"><QualificationBadges c={c} /></div>
         </div>
         {!closed ? (
