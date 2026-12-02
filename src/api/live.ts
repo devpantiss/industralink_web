@@ -1,5 +1,7 @@
 /**
- * Live chat updates from the backend (WebSocket at <api host>/ws).
+ * Live chat updates from the backend: WebSocket at <api host>/ws, or Ably when
+ * VITE_LIVE_CHAT=ably (the backend on Vercel can't keep a WebSocket open; it publishes
+ * the same events to Ably, and GET /live/token lets us listen to our own channels only).
  *
  * The connection only says "something changed"; each event refreshes the matching
  * data through React Query, and the backend stays the source of truth. If the
@@ -10,6 +12,10 @@ import { useSyncExternalStore } from "react";
 import type { QueryClient } from "@tanstack/react-query";
 import { qk } from "@/api/keys";
 import { session } from "@/lib/session";
+import { get, post } from "@/api/client";
+
+/** "off" = no live connection (pages refresh on their own), "ably" = Ably, anything else = /ws. */
+const LIVE_MODE = import.meta.env.VITE_LIVE_CHAT;
 
 /** Waits before reconnecting: quick at first, then slower. */
 const RETRY_DELAYS_MS = [1_000, 2_000, 5_000, 10_000, 30_000];
@@ -66,28 +72,18 @@ function closeSocket() {
   ws?.close();
 }
 
-/**
- * Opens the live connection for the logged-in user. Returns a function that closes it
- * (call it on logout / unmount).
- */
-export function startLiveChat(qc: QueryClient): () => void {
-  // VITE_LIVE_CHAT=off: the backend host can't keep a live connection (Vercel). The chat pages
-  // then refresh every few seconds on their own, so there is nothing to start.
-  if (import.meta.env.VITE_LIVE_CHAT === "off") return () => {};
-  let stopped = false;
-  let attempt = 0;
+/** What each live event does (the same for the WebSocket and for Ably). */
+function makeEventHandler(qc: QueryClient, onReady: () => void) {
   let everReady = false;
-  let retryTimer: ReturnType<typeof setTimeout> | undefined;
-
   const refreshChat = (applicationId: string) => {
     qc.invalidateQueries({ queryKey: qk.messages.all, exact: true });
     qc.invalidateQueries({ queryKey: qk.messages.thread(applicationId) });
   };
 
-  const handle = (event: LiveEvent) => {
+  return (event: LiveEvent) => {
     switch (event.type) {
       case "ready":
-        attempt = 0;
+        onReady();
         connected = true;
         changed();
         // After a reconnect, load everything that may have arrived meanwhile.
@@ -107,6 +103,22 @@ export function startLiveChat(qc: QueryClient): () => void {
         qc.invalidateQueries({ queryKey: qk.messages.all });
     }
   };
+}
+
+/**
+ * Opens the live connection for the logged-in user. Returns a function that closes it
+ * (call it on logout / unmount).
+ */
+export function startLiveChat(qc: QueryClient): () => void {
+  if (LIVE_MODE === "off") return () => {};
+  if (LIVE_MODE === "ably") return startAblyLive(qc);
+  let stopped = false;
+  let attempt = 0;
+  let retryTimer: ReturnType<typeof setTimeout> | undefined;
+
+  const handle = makeEventHandler(qc, () => {
+    attempt = 0;
+  });
 
   const connect = () => {
     const token = session.get();
@@ -154,13 +166,68 @@ export function startLiveChat(qc: QueryClient): () => void {
   };
 }
 
+interface LiveToken { tokenRequest: object; channels: string[] }
+
+/**
+ * Live updates through Ably. The token request comes from our backend (the session is checked
+ * there every time, also when Ably renews it about every hour). Ably reconnects by itself; each
+ * new connection counts as "ready", which reloads the chats like after a WebSocket reconnect.
+ */
+function startAblyLive(qc: QueryClient): () => void {
+  const handle = makeEventHandler(qc, () => {});
+  let stopped = false;
+  let channels: string[] = [];
+  let client: { close(): void } | undefined;
+
+  void import("@ably/pubsub-device").then(({ createClient }) => {
+    if (stopped) return;
+    const ably = createClient({
+      authCallback: (_params, callback) => {
+        get<LiveToken>("/live/token").then(
+          (token) => {
+            channels = token.channels;
+            callback(null, token.tokenRequest as Parameters<typeof callback>[1]);
+          },
+          (error: unknown) => callback(String(error), null),
+        );
+      },
+    });
+    client = ably;
+    const subscribed = new Set<string>();
+    ably.connection.on("connected", () => {
+      for (const name of channels) {
+        if (subscribed.has(name)) continue;
+        subscribed.add(name);
+        void ably.channels.get(name).subscribe((message) => handle(message.data as LiveEvent));
+      }
+      handle({ type: "ready" });
+    });
+    ably.connection.on(["disconnected", "suspended", "failed", "closed"], () => {
+      connected = false;
+      changed();
+    });
+  });
+
+  return () => {
+    stopped = true;
+    client?.close();
+    connected = false;
+    for (const timer of typingTimers.values()) clearTimeout(timer);
+    typingTimers.clear();
+    changed();
+  };
+}
+
 /** Tell the other side "typing…" (sent at most every 2.5 s per chat). */
 export function sendTyping(applicationId: string) {
   const now = Date.now();
-  if (!socket || socket.readyState !== WebSocket.OPEN) return;
+  const ablyUp = LIVE_MODE === "ably" && connected;
+  if (!ablyUp && (!socket || socket.readyState !== WebSocket.OPEN)) return;
   if (now - (lastTypingSent.get(applicationId) ?? 0) < TYPING_SEND_GAP_MS) return;
   lastTypingSent.set(applicationId, now);
-  socket.send(JSON.stringify({ type: "typing", applicationId }));
+  // Ably only listens, so "typing" goes through the API; it's best effort either way.
+  if (ablyUp) void post(`/messages/${applicationId}/typing`).catch(() => {});
+  else socket?.send(JSON.stringify({ type: "typing", applicationId }));
 }
 
 /** True while the live connection is up (pages can then refresh less often). */
