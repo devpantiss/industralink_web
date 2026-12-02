@@ -1,6 +1,6 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { t } from "@/lib/i18n";
-import { Building2, HardHat, ShieldCheck } from "lucide-react";
+import { Building2, HardHat, ShieldCheck, Sparkles } from "lucide-react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { authApi } from "@/api/auth";
 import { errorMessage } from "@/api/client";
@@ -84,13 +84,18 @@ export function EmailLogin({ role, onSuccess, footer }: { role?: Audience; onSuc
   );
 }
 
-/** One-click logins with the backend's test login. Only in local development, never in a production build. */
-const SHOW_DEMO_LOGIN = import.meta.env.DEV;
+/**
+ * One-click demo accounts, until real sign-ups are open. They log in with the normal email +
+ * password (the demo data's accounts), so the backend's test login stays off online.
+ * Shown on your computer, and online when VITE_DEMO_LOGIN=true. Turn it off at launch.
+ */
+const SHOW_DEMO_LOGIN = import.meta.env.DEV || import.meta.env.VITE_DEMO_LOGIN === "true";
+const DEMO_PASSWORD = "demo1234";
 
 const DEMO_USERS = [
-  { key: "worker", label: "Worker", who: "Ramesh Kumar · Welder", icon: HardHat, login: () => authApi.devLogin({ phone: "9876543210" }) },
-  { key: "employer", label: "HR / Employer", who: "Konark Heavy Engineering", icon: Building2, login: () => authApi.devLogin({ email: "hr@konark.demo" }) },
-  { key: "admin", label: "Admin", who: "IndustriaLink team", icon: ShieldCheck, login: () => authApi.devLogin({ email: "admin@industrialink.demo" }) },
+  { key: "worker", label: "Worker", who: "Ramesh, welder", icon: HardHat, email: "ramesh.kumar@worker.demo", role: "worker" },
+  { key: "employer", label: "HR / Employer", who: "Konark Heavy", icon: Building2, email: "hr@konark.demo", role: "employer" },
+  { key: "admin", label: "Admin", who: "Platform team", icon: ShieldCheck, email: "admin@industrialink.demo", role: undefined },
 ] as const;
 
 function DemoLogin({ onSuccess }: { onSuccess: (r: AuthResponse) => void }) {
@@ -98,18 +103,20 @@ function DemoLogin({ onSuccess }: { onSuccess: (r: AuthResponse) => void }) {
   const [error, setError] = useState<string>();
   const go = async (u: (typeof DEMO_USERS)[number]) => {
     setBusy(u.key); setError(undefined);
-    try { onSuccess(await u.login()); } catch (e) { setError(errorMessage(e)); } finally { setBusy(undefined); }
+    try { onSuccess(await authApi.login(u.email, DEMO_PASSWORD, u.role)); } catch (e) { setError(errorMessage(e)); } finally { setBusy(undefined); }
   };
   return (
-    <div className="mt-8 rounded-lg border border-dashed border-border-strong bg-surface-muted/60 p-4">
-      <p className="text-small font-semibold text-ink">Quick demo login</p>
-      <p className="text-caption text-ink-muted">Uses the backend test login (DEV_LOGIN=true). Not shown in production.</p>
+    <div className="mt-8 rounded-lg border border-primary/30 bg-primary-soft p-4">
+      <p className="flex items-center gap-1.5 text-small font-semibold text-ink">
+        <Sparkles className="h-4 w-4 text-primary" aria-hidden /> Try the demo
+      </p>
+      <p className="text-caption text-ink-muted">One click, no sign-up. Explore with sample data.</p>
       <div className="mt-3 grid gap-2 sm:grid-cols-3">
         {DEMO_USERS.map((u) => (
-          <Button key={u.key} variant="secondary" size="sm" className="h-auto flex-col gap-0.5 py-2" onClick={() => go(u)}
+          <Button key={u.key} variant="secondary" size="sm" className="h-auto min-w-0 flex-col gap-0.5 py-2" onClick={() => go(u)}
             loading={busy === u.key} disabled={!!busy && busy !== u.key} icon={<u.icon className="h-4 w-4" aria-hidden />}>
             <span className="font-semibold">{u.label}</span>
-            <span className="text-caption font-normal text-ink-muted">{u.who}</span>
+            <span className="max-w-full truncate text-caption font-normal text-ink-muted">{u.who}</span>
           </Button>
         ))}
       </div>

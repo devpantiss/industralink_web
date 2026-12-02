@@ -1,6 +1,10 @@
 /// <reference types="vite/client" />
 interface ImportMetaEnv {
   readonly VITE_API_URL?: string;
+  /** "true" shows the one-click demo accounts on the login page online (always shown in development). */
+  readonly VITE_DEMO_LOGIN?: string;
+  /** "off" skips the live chat connection (when the backend runs on Vercel). */
+  readonly VITE_LIVE_CHAT?: string;
   /** Support contacts on the Help page (each line shows only when set). */
   readonly VITE_SUPPORT_PHONE?: string;
   readonly VITE_SUPPORT_WHATSAPP?: string;

@@ -71,6 +71,9 @@ function closeSocket() {
  * (call it on logout / unmount).
  */
 export function startLiveChat(qc: QueryClient): () => void {
+  // VITE_LIVE_CHAT=off: the backend host can't keep a live connection (Vercel). The chat pages
+  // then refresh every few seconds on their own, so there is nothing to start.
+  if (import.meta.env.VITE_LIVE_CHAT === "off") return () => {};
   let stopped = false;
   let attempt = 0;
   let everReady = false;
