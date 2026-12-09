@@ -12,6 +12,7 @@ import { useFinishLogin } from "./LoginPage";
 import { AuthLayout } from "./AuthLayout";
 import { audienceFromUrl, RolePicker, type Audience } from "./RolePicker";
 import { getHandoff } from "@/lib/handoff";
+import { rememberCodeSent } from "@/components/auth/ConfirmEmailForm";
 
 export default function SignupPage() {
   const [sp] = useSearchParams();
@@ -77,9 +78,12 @@ function SignupForm({ role, onSuccess, onGoogle, initial = {} }: {
     setBusy(true);
     try {
       const account = { name: f.name.trim(), email: f.email.trim(), password: f.password };
-      onSuccess(worker
+      const res = worker
         ? await authApi.signupWorker({ ...account, phone: f.phone })
-        : await authApi.signupEmployer({ ...account, companyName: f.companyName.trim() }));
+        : await authApi.signupEmployer({ ...account, companyName: f.companyName.trim() });
+      // The welcome step asks for the emailed code; it continues the 60-second "send again" wait.
+      if (res.emailCodeSent) rememberCodeSent();
+      onSuccess(res);
     } catch (err) {
       setExists(errorCode(err) === "EXISTS");
       setErrors({ form: errorMessage(err) });

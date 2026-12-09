@@ -32,6 +32,8 @@ export interface User {
   name: string;
   phone?: string;
   email?: string;
+  /** The email was confirmed with a 6-digit code (or by Google). */
+  emailVerified?: boolean;
   status: AccountStatus;
   onboarded: boolean;
   /** Settings shows "Change password", or "Set a password" for an account made with Google. */

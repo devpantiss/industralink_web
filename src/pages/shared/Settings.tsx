@@ -1,13 +1,13 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Eye, KeyRound, Languages, LifeBuoy, Monitor, Moon, Palette, ShieldAlert, SlidersHorizontal, Smartphone, Sun, Trash2 } from "lucide-react";
+import { CheckCircle2, Eye, KeyRound, Languages, LifeBuoy, Mail, Monitor, Moon, Palette, ShieldAlert, SlidersHorizontal, Smartphone, Sun, Trash2 } from "lucide-react";
 import { setThemeChoice, useThemeChoice, type ThemeChoice } from "@/lib/theme";
 import type { PlatformSettings, UserSettings } from "@/types";
 import { accountApi, passwordApi, platformApi } from "@/api/extra";
 import { qk } from "@/api/keys";
 import { authApi } from "@/api/auth";
-import { errorMessage } from "@/api/client";
+import { errorCode, errorMessage } from "@/api/client";
 import { useAuth, useUser } from "@/app/AuthContext";
 import { LANGS, t, useLang } from "@/lib/i18n";
 import { cn } from "@/lib/cn";
@@ -16,6 +16,9 @@ import { PageHeader } from "@/components/ui/Misc";
 import { Button } from "@/components/ui/Button";
 import { Field, Input } from "@/components/ui/Field";
 import { Modal } from "@/components/ui/Overlay";
+import { Badge } from "@/components/ui/Badge";
+import { ConfirmEmailForm, formatWait, useCountdown } from "@/components/auth/ConfirmEmailForm";
+import { CodeInput } from "@/components/auth/CodeInput";
 import { ListSkeleton } from "@/components/ui/States";
 import { useToast } from "@/components/ui/Toast";
 
@@ -62,6 +65,7 @@ export default function Settings() {
 
           <AppearanceSection />
           {user.role === "admin" && <PlatformSection />}
+          {user.role !== "admin" && <EmailSection />}
           {worker && <PhoneSection />}
           <PasswordSection />
 
@@ -133,6 +137,7 @@ function PasswordSection() {
   const [cur, setCur] = useState("");
   const [next, setNext] = useState("");
   const [error, setError] = useState<string>();
+  const [resetOpen, setResetOpen] = useState(false);
   const toast = useToast();
   const change = useMutation({
     mutationFn: () => passwordApi.change(hasPassword ? cur : undefined, next),
@@ -157,7 +162,125 @@ function PasswordSection() {
         <Field label={t("New password (8+ characters)")} error={error}>{(id, d) => <Input id={id} aria-describedby={d} type="password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} invalid={!!error} />}</Field>
         <Button type="submit" variant="secondary" loading={change.isPending} disabled={(hasPassword && !cur) || !next}>{hasPassword ? t("Change") : t("Set password")}</Button>
       </form>
-      {hasPassword && <p className="mt-2 text-small text-ink-muted">{t("Forgot it?")} <Link to="/forgot-password" className="font-medium text-primary hover:underline">{t("Reset by email")}</Link></p>}
+      {hasPassword && user.role !== "admin" && user.email && (
+        <p className="mt-2 text-small text-ink-muted">
+          {t("Forgot it?")}{" "}
+          <button type="button" onClick={() => setResetOpen(true)} className="font-medium text-primary hover:underline">{t("Reset by email")}</button>
+        </p>
+      )}
+      <Modal open={resetOpen} onClose={() => setResetOpen(false)} title={t("Reset your password")}>
+        {resetOpen && user.email && <ResetByEmail email={user.email} onDone={() => setResetOpen(false)} />}
+      </Modal>
+    </Section>
+  );
+}
+
+/**
+ * Forgot the current password while logged in: a 6-digit code goes to the account's own email,
+ * then the code and a new password. Other devices are logged out; this one stays logged in.
+ */
+function ResetByEmail({ email, onDone }: { email: string; onDone: () => void }) {
+  const { signIn } = useAuth();
+  const toast = useToast();
+  const [sent, setSent] = useState(false);
+  const [code, setCode] = useState("");
+  const [password, setPassword] = useState("");
+  const [errors, setErrors] = useState<{ code?: string; password?: string; send?: string }>({});
+  const [busy, setBusy] = useState(false);
+  const [wait, restart] = useCountdown(0);
+
+  const send = async () => {
+    setErrors({});
+    setBusy(true);
+    try {
+      restart((await passwordApi.forgot(email)).resendInSeconds);
+      setSent(true);
+    } catch (err) {
+      setErrors({ send: errorMessage(err) });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    const errs: typeof errors = {};
+    if (code.length < 6) errs.code = t("Enter the 6-digit code from the email.");
+    if (password.length < 8) errs.password = t("Use at least 8 characters for your password.");
+    setErrors(errs);
+    if (Object.keys(errs).length) return;
+    setBusy(true);
+    try {
+      signIn(await passwordApi.reset(email, code, password));
+      toast.success(t("Password changed. Other devices are logged out."));
+      onDone();
+    } catch (err) {
+      const c = errorCode(err);
+      if (c === "WRONG_CODE" || c === "CODE_LOCKED" || c === "CODE_EXPIRED") {
+        setErrors({ code: errorMessage(err) });
+        setCode("");
+      } else {
+        setErrors({ password: errorMessage(err) });
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (!sent) {
+    return (
+      <div className="flex flex-col gap-4">
+        <p className="text-body text-ink">
+          {t("We'll send a 6-digit code to")} <span className="break-all font-semibold">{email}</span>
+        </p>
+        {errors.send && <p role="alert" className="text-small text-danger">{errors.send}</p>}
+        <Button onClick={() => void send()} loading={busy} loadingText={t("Sending…")}>{t("Send code")}</Button>
+      </div>
+    );
+  }
+
+  return (
+    <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
+      <p className="text-body text-ink">
+        {t("We sent a 6-digit code to")} <span className="break-all font-semibold">{email}</span>
+      </p>
+      <Field label={t("6-digit code")} error={errors.code}>
+        {(id) => <CodeInput id={id} label={t("Code")} value={code} onChange={(c) => { setCode(c); setErrors((x) => ({ ...x, code: undefined })); }} invalid={!!errors.code} disabled={busy} autoFocus />}
+      </Field>
+      <Field label={t("New password")} hint={t("At least 8 characters")} error={errors.password}>
+        {(id, d) => <Input id={id} aria-describedby={d} type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} invalid={!!errors.password} />}
+      </Field>
+      <Button type="submit" loading={busy} loadingText={t("Saving…")}>{t("Save password")}</Button>
+      <p className="text-center text-small text-ink-secondary">
+        {t("No email? Check your spam folder.")}{" "}
+        {wait > 0
+          ? <span className="text-ink-muted">{t("Send a new code in {time}", { time: formatWait(wait) })}</span>
+          : <button type="button" onClick={() => void send()} disabled={busy} className="font-medium text-primary hover:underline disabled:opacity-60">{t("Send a new code")}</button>}
+      </p>
+    </form>
+  );
+}
+
+/** Workers and HR: the login email, and "Confirm email" (6-digit code) if it isn't confirmed yet. */
+function EmailSection() {
+  const user = useUser();
+  const [open, setOpen] = useState(false);
+  if (!user.email) return null;
+  return (
+    <Section icon={<Mail className="h-5 w-5" />} title={t("Email")}
+      description={user.emailVerified ? undefined : t("Confirm your email, so you can get your password back if you forget it.")}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="flex min-w-0 flex-wrap items-center gap-2 text-body text-ink">
+          <span className="break-all font-medium">{user.email}</span>
+          {user.emailVerified
+            ? <Badge tone="success" icon={<CheckCircle2 className="h-3.5 w-3.5" aria-hidden />}>{t("Confirmed")}</Badge>
+            : <Badge tone="warning">{t("Not confirmed")}</Badge>}
+        </p>
+        {!user.emailVerified && <Button variant="secondary" onClick={() => setOpen(true)}>{t("Confirm email")}</Button>}
+      </div>
+      <Modal open={open} onClose={() => setOpen(false)} title={t("Confirm your email")}>
+        {open && <ConfirmEmailForm sent={false} onConfirmed={() => setOpen(false)} />}
+      </Modal>
     </Section>
   );
 }

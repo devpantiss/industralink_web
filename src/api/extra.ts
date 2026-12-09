@@ -2,7 +2,7 @@
 import type {
   JobForWorker, JobSearchParams, Paginated,
   Company, EmployerAnalytics, ExperienceBand, Job, JobReport, Message, MessagePage, MessageThread, PlatformSettings, ReportReason, ReportStatus, Sector,
-  SupportTicket, TalentProfile, Trade, User, UserSettings, WorkerApplication,
+  AuthResponse, SupportTicket, TalentProfile, Trade, User, UserSettings, WorkerApplication,
 } from "@/types";
 import { get, patch, post, put } from "./client";
 
@@ -22,8 +22,10 @@ export const repliesApi = {
 };
 
 export const passwordApi = {
-  forgot: (email: string) => post<{ ok: boolean }>("/auth/password/forgot", { email }),
-  reset: (token: string, password: string) => post<{ ok: boolean; role: string }>("/auth/password/reset", { token, password }),
+  /** Workers and HR: emails a 6-digit reset code. The same answer whether or not the email has an account. */
+  forgot: (email: string) => post<{ ok: boolean; resendInSeconds: number }>("/auth/password/forgot", { email }),
+  /** Sets the new password with the code, logs out other devices and logs in here. */
+  reset: (email: string, code: string, password: string) => post<AuthResponse>("/auth/password/reset", { email, code, password }),
   /** `current` is left out when the account has no password yet (made with Google). */
   change: (current: string | undefined, next: string) => post("/auth/password/change", { current, next }),
 };

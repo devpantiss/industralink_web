@@ -77,7 +77,7 @@ export function EmailLogin({ role, onSuccess, footer }: { role?: Audience; onSuc
       <Field label={t("Password")} error={error}>
         {(id, d) => <Input id={id} aria-describedby={d} type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} invalid={!!error} />}
       </Field>
-      <Link to={`/forgot-password${email ? `?email=${encodeURIComponent(email)}` : ""}`} className="-mt-2 self-end text-small font-medium text-primary hover:underline">{t("Forgot password?")}</Link>
+      <Link to={`/forgot-password?as=${role ?? "employer"}${email ? `&email=${encodeURIComponent(email)}` : ""}`} className="-mt-2 self-end text-small font-medium text-primary hover:underline">{t("Forgot password?")}</Link>
       <Button type="submit" size="lg" loading={busy} loadingText={t("Logging in…")}>{t("Log in")}</Button>
       {footer}
     </form>

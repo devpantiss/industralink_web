@@ -20,6 +20,7 @@ import { Stepper } from "@/components/ui/Misc";
 import { useToast } from "@/components/ui/Toast";
 import { cn } from "@/lib/cn";
 import { getHandoff } from "@/lib/handoff";
+import { EmailStepGate } from "@/components/auth/EmailStep";
 
 const TRADE_ICON: Record<Trade, LucideIcon> = {
   welder: Flame, electrician: Bolt, fitter: Wrench, machine_operator: Cog, driver: Car,
@@ -33,8 +34,7 @@ const TRADE_ICON: Record<Trade, LucideIcon> = {
  */
 export default function WorkerWelcome() {
   const user = useUser();
-  if (!user.phone) return <PhoneStep />;
-  return <ProfileSteps />;
+  return <EmailStepGate>{user.phone ? <ProfileSteps /> : <PhoneStep />}</EmailStepGate>;
 }
 
 function PhoneStep() {

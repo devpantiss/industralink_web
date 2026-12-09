@@ -17,9 +17,15 @@ import { Card, CardBody } from "@/components/ui/Card";
 import { useToast } from "@/components/ui/Toast";
 import { getHandoff } from "@/lib/handoff";
 import { useCompany } from "@/hooks/useCompany";
+import { EmailStepGate } from "@/components/auth/EmailStep";
 import { CompanyDocsUpload, LogoPicker, useCompanyDocCount } from "@/components/domain/CompanyFields";
 
+/** After an email sign-up the first step is "Confirm your email" (can be skipped). */
 export default function EmployerWelcome() {
+  return <EmailStepGate><EmployerWelcomeSteps /></EmailStepGate>;
+}
+
+function EmployerWelcomeSteps() {
   const [step, setStep] = useState(0);
   const draft = getHandoff().draft; // job post started on the landing site
   const [c, setC] = useState<Partial<Company>>({ sector: "metals", size: "50–200", location: { city: draft?.city ?? "", state: draft?.state ?? "" } });
